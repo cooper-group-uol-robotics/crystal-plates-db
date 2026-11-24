@@ -17,6 +17,27 @@ class ScxrdDatasetsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "show JSON returns the active indexing solution unit cell" do
+    solution = indexing_solutions(:one)
+    solution.update!(
+      conventional_a: 12.345,
+      conventional_b: 13.456,
+      conventional_c: 14.567,
+      conventional_alpha: 91.0,
+      conventional_beta: 92.0,
+      conventional_gamma: 93.0,
+      conventional_bravais: "mP"
+    )
+    @scxrd_dataset.update!(primitive_a: 99.0)
+
+    get scxrd_dataset_path(@scxrd_dataset, format: :json)
+
+    assert_response :success
+    unit_cell = response.parsed_body.fetch("unit_cell")
+    assert_equal "12.345", unit_cell.fetch("a")
+    assert_equal "mP", unit_cell.fetch("bravais")
+  end
+
   test "csd_search should respond with formula categorization" do
     # Setup: Add a chemical to the well for formula testing
     chemical = chemicals(:one)  # "C2H6O"

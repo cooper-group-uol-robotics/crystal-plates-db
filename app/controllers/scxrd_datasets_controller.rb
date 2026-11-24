@@ -72,6 +72,8 @@ class ScxrdDatasetsController < ApplicationController
     respond_to do |format|
       format.html
       format.json do
+        display_cell = @scxrd_dataset.display_cell
+
         render json: {
           id: @scxrd_dataset.id,
           experiment_name: @scxrd_dataset.experiment_name,
@@ -80,6 +82,15 @@ class ScxrdDatasetsController < ApplicationController
           has_peak_table: @scxrd_dataset.has_peak_table?,
           spots_found: @scxrd_dataset.spots_found,
           spots_indexed: @scxrd_dataset.spots_indexed,
+          unit_cell: display_cell ? {
+            a: number_with_precision(display_cell[:a], precision: 3),
+            b: number_with_precision(display_cell[:b], precision: 3),
+            c: number_with_precision(display_cell[:c], precision: 3),
+            alpha: number_with_precision(display_cell[:alpha], precision: 1),
+            beta: number_with_precision(display_cell[:beta], precision: 1),
+            gamma: number_with_precision(display_cell[:gamma], precision: 1),
+            bravais: display_cell[:bravais]
+          } : nil,
 
           has_diffraction_images: @scxrd_dataset.has_diffraction_images?,
           diffraction_images_count: @scxrd_dataset.diffraction_images_count,

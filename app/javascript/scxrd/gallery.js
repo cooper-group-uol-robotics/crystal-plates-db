@@ -94,9 +94,8 @@ window.showScxrdDatasetInMain = function (datasetId, experimentName, datasetUrl,
             }
             metadataHTML += spotsHTML;
           }
-          // Unit cell information (preferring conventional cell with centring)
-          // Try display cell (conventional) first, then fall back to conventional_unit_cell, then primitive
-          const cellData = data.unit_cell || data.conventional_unit_cell || data.primitive_unit_cell;
+          // Unit cell information comes from the dataset's active indexing solution.
+          const cellData = data.unit_cell;
           if (cellData && cellData.a) {
             metadataHTML += `<br><strong>Unit Cell:</strong> `;
             if (cellData.bravais) {
@@ -118,9 +117,8 @@ window.showScxrdDatasetInMain = function (datasetId, experimentName, datasetUrl,
         if (actionDiv) {
           let actionsHTML = '';
 
-          // Add G6 comparison button if unit cell is available (check any unit cell type)
-          const hasCellData = true
-          
+          // Add G6 comparison button when the active indexing solution has a display cell.
+          const hasCellData = Boolean(data.unit_cell && data.unit_cell.a);
           if (hasCellData) {
             actionsHTML += `
               <button type="button" class="btn btn-outline-info btn-sm similarity-button me-2"
