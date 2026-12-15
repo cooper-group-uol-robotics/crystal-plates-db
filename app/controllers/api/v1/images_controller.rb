@@ -1,7 +1,7 @@
 module Api::V1
   class ImagesController < BaseController
-    before_action :set_well, except: [:upload_to_well]
-    before_action :set_image, only: [ :show, :update, :destroy ]
+    before_action :set_well, except: [ :upload_to_well, :export_plate ]
+    before_action :set_image, only: [ :show, :download, :update, :destroy ]
 
     # GET /api/v1/wells/:well_id/images
     def index
@@ -12,6 +12,44 @@ module Api::V1
     # GET /api/v1/wells/:well_id/images/:id
     def show
       render_success(image_json(@image, include_details: true))
+    end
+
+    # GET /api/v1/wells/:well_id/images/:id/download
+    def download
+      return render_error("No image file attached", status: :not_found) unless @image.file.attached?
+
+      send_data @image.file.download,
+        filename: @image.file.filename.to_s,
+        type: @image.file.content_type,
+        disposition: "attachment"
+    end
+
+    # GET /api/v1/plates/:barcode/images/download
+    def export_plate
+      @plate = Plate.find_by(barcode: params[:barcode])
+      return render_error("Plate not found", status: :not_found) unless @plate
+
+      images_by_well = @plate.wells.includes(images: { file_attachment: :blob }).map do |well|
+        [ well, well.images.select { |image| image.file.attached? } ]
+      end
+      image_count = images_by_well.sum { |_well, images| images.length }
+      return render_error("No images with attached files found for this plate", status: :not_found) if image_count.zero?
+
+      zip_data = Zip::OutputStream.write_buffer do |zip|
+        images_by_well.each do |well, images|
+          well_prefix = well.well_label_with_subwell.tr(":", "-")
+          images.each do |image|
+            filename = "#{well_prefix}_#{image.id}_#{image.file.filename.sanitized}"
+            zip.put_next_entry(filename)
+            image.file.download { |chunk| zip.write(chunk) }
+          end
+        end
+      end
+
+      send_data zip_data.string,
+        filename: "#{@plate.barcode}_images.zip",
+        type: "application/zip",
+        disposition: "attachment"
     end
 
     # POST /api/v1/wells/:well_id/images

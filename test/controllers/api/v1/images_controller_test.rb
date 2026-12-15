@@ -61,6 +61,68 @@ module Api
         assert image_data.key?("updated_at")
       end
 
+      test "should download image file" do
+        get download_api_v1_well_image_url(@well, @image)
+
+        assert_response :success
+        assert_equal "image/png", response.media_type
+        assert_includes response.headers["Content-Disposition"], 'attachment; filename="test_image.png"'
+        assert_equal File.binread(Rails.root.join("test", "fixtures", "files", "test_image.png")), response.body
+      end
+
+      test "should return not found when image file is not attached" do
+        @image.file.detach
+
+        get download_api_v1_well_image_url(@well, @image)
+
+        assert_response :not_found
+        assert_equal "No image file attached", JSON.parse(response.body)["error"]
+      end
+
+      test "should download all attached plate images in a zip archive" do
+        other_well = wells(:two)
+        other_image = images(:two)
+        other_image.update!(well: other_well)
+        other_image.file.attach(
+          io: File.open(Rails.root.join("test", "fixtures", "files", "test_image.png")),
+          filename: "other_image.png",
+          content_type: "image/png"
+        )
+
+        get download_images_api_v1_plate_url(@plate.barcode)
+
+        assert_response :success
+        assert_equal "application/zip", response.media_type
+        assert_includes response.headers["Content-Disposition"], "attachment; filename=\"#{@plate.barcode}_images.zip\""
+
+        entries = []
+        Zip::InputStream.open(StringIO.new(response.body)) do |zip|
+          while (entry = zip.get_next_entry)
+            entries << [ entry.name, zip.read ]
+          end
+        end
+
+        expected_entry_name = "#{@well.well_label_with_subwell.tr(":", "-")}_#{@image.id}_test_image.png"
+        assert_equal [ expected_entry_name ], entries.map(&:first)
+        assert_equal File.binread(Rails.root.join("test", "fixtures", "files", "test_image.png")), entries.first.last
+      end
+
+      test "should return not found when plate has no attached image files" do
+        @image.file.detach
+
+        get download_images_api_v1_plate_url(@plate.barcode)
+
+        assert_response :not_found
+        assert_equal "No images with attached files found for this plate", JSON.parse(response.body)["error"]
+      end
+
+      test "should return not found for a non-existent plate image export" do
+        get download_images_api_v1_plate_url("NONEXISTENT")
+
+        assert_response :not_found
+        assert_equal "Plate not found", JSON.parse(response.body)["error"]
+      end
+
       test "should create image with file upload" do
         # Create a test image file
         test_image = fixture_file_upload("test_image.png", "image/png")

@@ -38,6 +38,12 @@ class PlatesTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Plate: UPDATED_BARCODE"
   end
 
+  test "plate page links to the image ZIP download endpoint" do
+    visit plate_url(@plate)
+
+    assert_link "Download Images", href: download_images_api_v1_plate_path(@plate.barcode)
+  end
+
   test "should destroy Plate" do
     visit plate_url(@plate)
     click_on "Destroy this plate", match: :first

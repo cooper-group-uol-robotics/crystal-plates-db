@@ -216,6 +216,7 @@ module PlatesHelper
   def plate_action_buttons(plate)
     content_tag :div do
       concat link_to("Edit", edit_plate_path(plate), class: "btn btn-outline-primary me-2")
+      concat link_to("Download Images", download_images_api_v1_plate_path(plate.barcode), class: "btn btn-outline-primary me-2")
       concat button_to("Delete", plate_path(plate),
                       method: :delete,
                       class: "btn btn-outline-danger me-2",

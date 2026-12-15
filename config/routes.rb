@@ -153,6 +153,7 @@ Rails.application.routes.draw do
           post :unassign_location
           get :location_history
           get :points_of_interest
+          get "images/download", to: "images#export_plate", as: :download_images
         end
         resources :calorimetry_experiments, only: [ :index, :create ]
         resources :custom_attributes, only: [ :index, :create, :destroy ] do
@@ -162,6 +163,9 @@ Rails.application.routes.draw do
         end
         resources :wells, only: [ :index, :show, :create, :update, :destroy ] do
           resources :images, only: [ :index, :show, :create, :update, :destroy ] do
+            member do
+              get :download
+            end
             resources :points_of_interest, only: [ :index, :show, :create, :update, :destroy ]
           end
           resources :pxrd_patterns, only: [ :index, :create ]
@@ -190,6 +194,9 @@ Rails.application.routes.draw do
 
       resources :wells, only: [ :index, :show, :create, :update, :destroy ] do
         resources :images, only: [ :index, :show, :create, :update, :destroy ] do
+          member do
+            get :download
+          end
           resources :points_of_interest, only: [ :index, :show, :create, :update, :destroy ]
         end
         resources :pxrd_patterns, only: [ :index, :create ]

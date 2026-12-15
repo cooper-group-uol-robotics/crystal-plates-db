@@ -146,6 +146,7 @@ bundle exec rails test        # Test suite
 - `GET /api/v1/plates` - List all plates
 - `POST /api/v1/plates` - Create plate
 - `GET /api/v1/plates/:barcode` - Get plate details
+- `GET /api/v1/plates/:barcode/images/download` - Download all plate images as a ZIP archive
 - `PUT /api/v1/plates/:barcode` - Update plate
 - `DELETE /api/v1/plates/:barcode` - Delete plate
 - `POST /api/v1/plates/:barcode/move_to_location` - Move plate
