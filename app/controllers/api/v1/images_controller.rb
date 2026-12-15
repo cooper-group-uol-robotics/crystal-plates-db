@@ -30,7 +30,8 @@ module Api::V1
       return render_error("Plate not found", status: :not_found) unless @plate
 
       images_by_well = @plate.wells.includes(images: { file_attachment: :blob }).map do |well|
-        [ well, well.images.select { |image| image.file.attached? } ]
+        latest_image = well.images.max_by { |image| [ image.captured_at || image.created_at, image.created_at ] }
+        [ well, [ latest_image ].compact.select { |image| image.file.attached? } ]
       end
       image_count = images_by_well.sum { |_well, images| images.length }
       return render_error("No images with attached files found for this plate", status: :not_found) if image_count.zero?

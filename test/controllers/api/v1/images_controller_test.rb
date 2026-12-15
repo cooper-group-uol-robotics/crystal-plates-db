@@ -79,7 +79,7 @@ module Api
         assert_equal "No image file attached", JSON.parse(response.body)["error"]
       end
 
-      test "should download all attached plate images in a zip archive" do
+      test "should download only the most recent image for each well in a zip archive" do
         other_well = wells(:two)
         other_image = images(:two)
         other_image.update!(well: other_well)
@@ -88,6 +88,23 @@ module Api
           filename: "other_image.png",
           content_type: "image/png"
         )
+
+        newest_image = @well.images.build(
+          pixel_size_x_mm: @image.pixel_size_x_mm,
+          pixel_size_y_mm: @image.pixel_size_y_mm,
+          reference_x_mm: @image.reference_x_mm,
+          reference_y_mm: @image.reference_y_mm,
+          reference_z_mm: @image.reference_z_mm,
+          pixel_width: @image.pixel_width,
+          pixel_height: @image.pixel_height,
+          captured_at: 30.minutes.ago
+        )
+        newest_image.file.attach(
+          io: File.open(Rails.root.join("test", "fixtures", "files", "test_image.png")),
+          filename: "newest_image.png",
+          content_type: "image/png"
+        )
+        newest_image.save!
 
         get download_images_api_v1_plate_url(@plate.barcode)
 
@@ -102,7 +119,7 @@ module Api
           end
         end
 
-        expected_entry_name = "#{@well.well_label_with_subwell.tr(":", "-")}_#{@image.id}_test_image.png"
+        expected_entry_name = "#{@well.well_label_with_subwell.tr(":", "-")}_#{newest_image.id}_newest_image.png"
         assert_equal [ expected_entry_name ], entries.map(&:first)
         assert_equal File.binread(Rails.root.join("test", "fixtures", "files", "test_image.png")), entries.first.last
       end
